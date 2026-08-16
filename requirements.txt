@@ -6,3 +6,6 @@ pydantic
 langchain
 langchain-core
 langchain-groq
+groq
+streamlit
+requests

@@ -1,5 +1,5 @@
 from fastapi import FastAPI
-from app.routers import auth, chat
+from app.routers import auth, chat, transcribe
 
 app = FastAPI(
     title="XYZ AI - Human-Like School Assistant",
@@ -9,6 +9,7 @@ app = FastAPI(
 
 app.include_router(auth.router, tags=["Auth"])
 app.include_router(chat.router, tags=["Chat"])
+app.include_router(transcribe.router, tags=["Voice"])
 
 
 @app.get("/health")

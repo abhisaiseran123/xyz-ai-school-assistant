@@ -17,12 +17,6 @@ from app.config import settings
 from app.services.personas import get_persona_prompt
 from app.services.tools import get_allowed_tools, execute_tool
 
-# ----------------------------------------------------------------------
-# Tool schemas the LLM sees (OpenAI-compatible function-calling format).
-# Only tools relevant to at least one role are defined here; RBAC
-# filtering happens in get_tool_schemas_for_role() below.
-# ----------------------------------------------------------------------
-
 ALL_TOOL_SCHEMAS = {
     "get_own_attendance": {
         "type": "function",
@@ -112,7 +106,6 @@ def chat(session: dict, user_message: str, language: str = "English") -> str:
     )
     llm_with_tools = llm.bind_tools(tool_schemas) if tool_schemas else llm
 
-    # Rebuild LangChain message objects from stored history
     messages = [SystemMessage(content=system_prompt)]
     for turn in session["chat_history"]:
         if turn["role"] == "user":
@@ -121,23 +114,34 @@ def chat(session: dict, user_message: str, language: str = "English") -> str:
             messages.append(AIMessage(content=turn["content"]))
     messages.append(HumanMessage(content=user_message))
 
-    # First LLM call -- it may respond directly, or request a tool call
     response = llm_with_tools.invoke(messages)
+
+    pending_before = session.get("pending_escalation")
 
     if response.tool_calls:
         messages.append(response)
+        escalation_ticket_id = None
+
         for tool_call in response.tool_calls:
             result = execute_tool(session, tool_call["name"], tool_call["args"])
             messages.append(ToolMessage(content=str(result), tool_call_id=tool_call["id"]))
 
-        # Second call -- let the LLM turn the tool result into a natural reply
+            if tool_call["name"] == "request_escalation" and result.get("success") and result.get("ticket_id"):
+                escalation_ticket_id = result["ticket_id"]
+
         final_response = llm_with_tools.invoke(messages)
         reply_text = final_response.content
+
+        if escalation_ticket_id and escalation_ticket_id not in reply_text:
+            reply_text += f" (Ticket ID: {escalation_ticket_id})"
     else:
         reply_text = response.content
+        if pending_before:
+            session["pending_escalation"] = None
 
-    # Save this turn to session memory
+    awaiting_confirmation = bool(session.get("pending_escalation"))
+
     session["chat_history"].append({"role": "user", "content": user_message})
     session["chat_history"].append({"role": "assistant", "content": reply_text})
 
-    return reply_text
+    return reply_text, awaiting_confirmation

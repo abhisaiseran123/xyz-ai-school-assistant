@@ -14,7 +14,7 @@ async def chat_endpoint(request: ChatRequest):
         raise HTTPException(status_code=401, detail=str(e))
 
     try:
-        reply = chat(session, request.message, request.language or "English")
-        return ChatResponse(reply=reply)
+        reply, awaiting_confirmation = chat(session, request.message, request.language or "English")
+        return ChatResponse(reply=reply, awaiting_confirmation=awaiting_confirmation)
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Chat failed: {e}")

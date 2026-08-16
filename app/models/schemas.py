@@ -3,7 +3,7 @@ from typing import Optional
 
 
 class LoginRequest(BaseModel):
-    user_id: str  # e.g. "student1", "parent1", "teacher1", "principal1"
+    user_id: str
 
 
 class LoginResponse(BaseModel):
@@ -20,3 +20,4 @@ class ChatRequest(BaseModel):
 
 class ChatResponse(BaseModel):
     reply: str
+    awaiting_confirmation: bool = False
