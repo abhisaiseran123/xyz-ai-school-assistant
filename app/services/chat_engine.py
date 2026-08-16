@@ -68,11 +68,13 @@ ALL_TOOL_SCHEMAS = {
         "function": {
             "name": "request_escalation",
             "description": (
-                "Submit a request to connect the user with a real teacher or school "
-                "management. ONLY call this AFTER the user has explicitly confirmed "
-                "they want to escalate (e.g. they said 'yes' to a confirmation question "
-                "you asked first). Never call this on the first mention of dissatisfaction "
-                "-- always confirm first."
+                "Request to connect the user with a real teacher or school management. "
+                "This tool requires TWO calls to actually succeed: the first call will "
+                "return a 'confirmation_required' status (not success) -- when you see "
+                "that, ask the user to confirm before doing anything else. Only call "
+                "this tool a second time after the user has explicitly said yes/confirmed. "
+                "Never tell the user the request was submitted unless the tool result "
+                "contains success: true."
             ),
             "parameters": {
                 "type": "object",
