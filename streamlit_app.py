@@ -125,17 +125,34 @@ def render_login():
 
     for user in MOCK_USERS:
         if st.button(user["label"], key=f"login_{user['user_id']}", use_container_width=True):
-            try:
-                data = api_login(user["user_id"])
-                st.session_state.session_id = data["session_id"]
-                st.session_state.user_name = data["name"]
-                st.session_state.user_role = data["role"]
-                st.session_state.messages = []
-                st.session_state.awaiting_confirmation = False
-                st.rerun()
-            except requests.exceptions.RequestException as e:
-                st.error(f"Could not reach backend: {e}")
+            _do_login(user["user_id"])
 
+    st.write("")
+    st.markdown("---")
+    st.markdown("**Or log in as any user in the dataset:**")
+    st.caption("Try student2-student100, teacher2-teacher20, etc. -- the full mock dataset")
+    custom_id = st.text_input("User ID", placeholder="e.g. student47", label_visibility="collapsed")
+    if st.button("Log in with this ID", use_container_width=True):
+        if custom_id.strip():
+            _do_login(custom_id.strip())
+        else:
+            st.warning("Please type a user ID first.")
+
+
+def _do_login(user_id: str):
+    try:
+        data = api_login(user_id)
+        st.session_state.session_id = data["session_id"]
+        st.session_state.user_name = data["name"]
+        st.session_state.user_role = data["role"]
+        st.session_state.messages = []
+        st.session_state.awaiting_confirmation = False
+        st.rerun()
+    except requests.exceptions.RequestException as e:
+        if e.response is not None and e.response.status_code == 401:
+            st.error(f"No user found with ID '{user_id}'. Try something like student1, teacher5, or principal2.")
+        else:
+            st.error(f"Could not reach backend: {e}")
 
 # ---------------------------------------------------------------------------
 # VOICE HELPERS
