@@ -15,7 +15,7 @@ import streamlit.components.v1 as components
 import requests
 import json
 
-API_BASE = "http://127.0.0.1:8000"
+API_BASE = "https://xyz-ai-school-assistant.onrender.com"
 
 LANGUAGES = [
     "English", "Hindi", "Tamil", "Telugu", "Marathi",
